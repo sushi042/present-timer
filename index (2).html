@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Present Timer</title>
+<meta name="claude:search" content="プレゼン用のストップウォッチ。経過時間（HH:MM:SS）と現在時刻を上下に大きく表示します。目標時間の80%で黄色、100%で赤に変わり、4種類のカラーテーマと画面常時点灯に対応。iPhoneのホーム画面に追加して使えます。Apple純正の時計アプリ風のミニマルなタイマーです。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Present Timer">
+<link rel="apple-touch-icon" id="ati" href="">
+<link rel="manifest" id="mf">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#080b12;--fg:#f4f8ff;--acc:#7db8f5;--accbg:#16304f;--sub:#9aa0aa;--line:#2e3441;--btn:#25272b;--warn:#ffd60a;--over:#ff453a;color-scheme:dark}
+:root[data-theme="classic"]{--bg:#000;--fg:#fff;--acc:#ff9f0a;--accbg:#3a2605;--sub:#8e8e93;--line:#2c2c2e;--btn:#1c1c1e}
+:root[data-theme="emerald"]{--bg:#1e2224;--fg:#fff;--acc:#30d99a;--sub:#8b9a96;--line:#333b3a;--btn:#2b3234;--accbg:#113a2d}
+:root[data-theme="ydb"]{--bg:#050f24;--fg:#fff;--acc:#3a9bff;--accbg:#0f2c5c;--sub:#7f96ba;--line:#1b3157;--btn:#102246}
+:root[data-theme="ydb"] #ana .tk12{stroke:#ffd60a}
+:root[data-theme="swl"]{--bg:#000;--fg:#fff;--acc:#ffe21f;--accbg:#e0262c;--sub:#8e8e93;--line:#2c2c2e;--btn:#1c1c1e}
+:root[data-theme="swl"] #go{color:#fff}
+:root[data-theme="swl"] #rs{background:#1f55e0;color:#fff}
+:root[data-theme="swl"] #clk{color:#f0383a}
+:root[data-theme="swl"] #ana .tk12{stroke:#2f6bff}
+:root[data-theme="swl"] #ana .sh{stroke:#ffe21f}
+:root[data-theme="swl"] #ana .hh,:root[data-theme="swl"] #ana .mh{stroke:#f0383a}
+:root[data-theme="light"]{--bg:#f5f3ee;--fg:#2c2c2e;--acc:#7a7a80;--sub:#8e8e93;--line:#d8d5ce;--btn:#e4e1da;--accbg:#cfccc4;--acc:#55555b;--warn:#c98a00;--over:#d92d20;color-scheme:light}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);
+font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Hiragino Sans",system-ui,sans-serif;
+-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body{display:grid;grid-template-rows:1fr 1px 1fr;position:relative}
+.pane{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 12px;min-height:0}
+.line{background:var(--line);margin:0 6%}
+.lab{font-size:6vw;font-weight:700;letter-spacing:.02em;color:var(--sub);margin-bottom:8px}
+#clk{font-size:min(15.5vw,10.5vh)}
+.num{font-size:min(18vw,12vh);font-weight:700;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";line-height:1.1;white-space:nowrap}
+#el.warn{color:var(--warn)}#el.over{color:var(--over)}
+.btns{display:flex;gap:14px;width:88%;max-width:380px;margin-top:min(28px,3vh)}
+.b{flex:1;height:min(64px,9vh);border-radius:999px;border:0;font:600 19px -apple-system,system-ui,sans-serif;
+background:var(--btn);color:var(--fg);cursor:pointer}
+.b:active{opacity:.7}.b:disabled{opacity:.3;cursor:default}
+#go{background:var(--accbg);color:var(--acc)}
+#botPane{touch-action:none}
+#ana{display:none;width:min(56vw,30vh);height:min(56vw,30vh)}
+.pane.ana #clk{display:none}.pane.ana #ana{display:block}
+#ana .tk{stroke:var(--sub);stroke-width:2}#ana .tk5{stroke:var(--fg);stroke-width:4}
+#ana .hh{stroke:var(--fg);stroke-width:8;stroke-linecap:round}#ana .mh{stroke:var(--fg);stroke-width:5;stroke-linecap:round}
+#ana .cd{fill:var(--acc)}#ana .sh{stroke:var(--acc);stroke-width:2.5;stroke-linecap:round}#ana .tk12{stroke:var(--acc);stroke-width:4.5;stroke-linecap:round}:root[data-theme="light"] #ana .sh,:root[data-theme="light"] #ana .tk12{stroke:var(--over)}
+.dots{display:flex;gap:10px;margin-top:14px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line);cursor:pointer}.dots i.on{background:var(--sub)}
+#clkWrap{display:flex;justify-content:center;align-items:center;width:100%;height:min(56vw,30vh);will-change:transform}
+#gear{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:36px;height:36px;border:0;background:none;color:var(--sub);font-size:22px;cursor:pointer;z-index:2}
+#sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5;
+padding:calc(env(safe-area-inset-top,0px) + 12px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);overflow-y:auto}
+#sheet.on{display:flex}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.hd h2{margin:0;font-size:22px;font-weight:600}
+.hd button{border:0;background:none;color:var(--acc);font-size:17px;font-weight:600;cursor:pointer}
+.sec{font-size:13px;color:var(--sub);margin:20px 0 8px 4px}
+.card{background:var(--btn);border-radius:14px;padding:4px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-bottom:1px solid var(--line);font-size:17px;gap:10px}
+.row:last-child{border-bottom:0}
+.sw{width:18px;height:18px;border-radius:50%;display:inline-block;margin-right:10px;vertical-align:-3px;border:1px solid var(--line)}
+.ck{color:var(--acc);font-weight:700;visibility:hidden}.row.sel .ck{visibility:visible}
+select,input[type=number]{font:inherit;font-size:17px;background:var(--btn);color:var(--fg);-webkit-text-fill-color:var(--fg);border:0;text-align:right;max-width:55%}
+option{background:var(--btn);color:var(--fg)}
+input[type=number]{width:80px;border-bottom:1px solid var(--sub)}
+.tg{width:51px;height:31px;border-radius:16px;background:var(--line);position:relative;border:0;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--acc)}.tg.on::after{left:22px}
+.note{font-size:13px;color:var(--sub);margin:8px 4px;line-height:1.5}
+</style>
+</head>
+<body>
+<button id="gear" aria-label="設定">&#9881;&#xFE0E;</button>
+<section class="pane">
+  <div class="lab">経過時間</div>
+  <div class="num" id="el">00:00:00</div>
+  <div class="btns"><button class="b" id="rs">リセット</button><button class="b" id="go">スタート</button></div>
+</section>
+<div class="line"></div>
+<section class="pane" id="botPane">
+  <div class="lab">現在時刻</div>
+  <div id="clkWrap"><div class="num" id="clk">--:--</div>
+  <svg id="ana" viewBox="0 0 200 200" aria-hidden="true"></svg></div>
+  <div class="dots" id="dots"></div>
+</section>
+
+<div id="sheet" role="dialog" aria-label="設定">
+  <div class="hd"><h2>設定</h2><button id="close">完了</button></div>
+  <div class="sec">カラーテーマ</div><div class="card" id="themes"></div>
+  <div class="sec">目標時間</div>
+  <div class="card">
+    <div class="row"><span>目標時間</span><select id="goalSel"></select></div>
+    <div class="row" id="customRow" style="display:none"><span>カスタム（分）</span><input type="number" id="goalCus" min="1" max="999" inputmode="numeric"></div>
+  </div>
+  <div class="note">目標の80%で黄色、100%で赤に変わります。100%を超えても計測は続きます。</div>
+  <div class="sec">画面</div>
+  <div class="card"><div class="row"><span>画面の常時点灯</span><button class="tg" id="wake" aria-label="画面の常時点灯"></button></div></div>
+  <div class="note" id="wakeNote"></div>
+  <div class="note">端末の時計を手動で変更すると、計測中の経過時間がずれることがあります（Webアプリの制約です）。</div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var THEMES=[["classic","クラシック","#ff9f0a"],["midnight","ミッドナイト","#7fc8ff"],["emerald","エメラルド","#30d99a"],["light","ライト","#b8b8bd"],["ydb","YDB","#1f78d1"],["swl","TBKR","#e0262c"]];
+var GOALS=[0,5,10,15,20,30,45,60];
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v&&typeof v==="object"?Object.assign({},d,v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var S=load("pt_settings",{theme:"midnight",goal:0,wake:true,clock:"digital"});
+var T=load("pt_state",{status:"idle",startAt:0,acc:0});
+var showSec=false;
+(function(){var h="";for(var i=0;i<60;i++){var a=i*6*Math.PI/180,big=i%5===0,r1=big?78:86,r2=94;if(i===0){h+='<line class="tk12" x1="100" y1="22" x2="100" y2="6"/>';continue}
+h+='<line class="'+(big?"tk5":"tk")+'" x1="'+(100+r1*Math.sin(a)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a)).toFixed(1)+'" x2="'+(100+r2*Math.sin(a)).toFixed(1)+'" y2="'+(100-r2*Math.cos(a)).toFixed(1)+'"/>'}
+h+='<line id="hh" class="hh" x1="100" y1="100" x2="100" y2="52"/><line id="mh" class="mh" x1="100" y1="100" x2="100" y2="30"/><line id="sh" class="sh" x1="100" y1="112" x2="100" y2="20"/><circle cx="100" cy="100" r="6" class="cd"/>';
+$("ana").innerHTML=h})();
+function pad(n){return n<10?"0"+n:""+n}
+function elapsed(){return T.acc+(T.status==="running"?Math.max(0,Date.now()-T.startAt):0)}
+function fmt(ms){var s=Math.floor(ms/1000);return pad(Math.floor(s/3600))+":"+pad(Math.floor(s/60)%60)+":"+pad(s%60)}
+
+function render(){
+  var ms=elapsed();$("el").textContent=fmt(ms);
+  var c="";if(S.goal>0){var p=ms/(S.goal*60000);c=p>=1?"over":p>=.8?"warn":""}
+  $("el").className="num"+(c?" "+c:"");
+  var st=T.status;
+  $("go").textContent=st==="running"?"一時停止":st==="paused"?"再開":"スタート";
+  $("rs").disabled=st!=="paused";
+  var d=new Date();$("clk").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+(showSec?":"+pad(d.getSeconds()):"");
+  $("hh").setAttribute("transform","rotate("+((d.getHours()%12)*30+d.getMinutes()*.5)+" 100 100)");
+  $("mh").setAttribute("transform","rotate("+(d.getMinutes()*6+d.getSeconds()*.1)+" 100 100)");
+  $("sh").setAttribute("transform","rotate("+d.getSeconds()*6+" 100 100)");$("sh").style.display=showSec?"":"none";
+}
+function persist(){save("pt_state",T)}
+$("go").onclick=function(){
+  if(T.status==="idle"){T={status:"running",startAt:Date.now(),acc:0}}
+  else if(T.status==="running"){T={status:"paused",startAt:0,acc:elapsed()}}
+  else{T={status:"running",startAt:Date.now(),acc:T.acc}}
+  persist();render();wakeAcquire();
+};
+$("rs").onclick=function(){if(T.status!=="paused")return;T={status:"idle",startAt:0,acc:0};persist();render()};
+
+/* Wake Lock */
+var lock=null;
+function wakeSupported(){return "wakeLock" in navigator}
+function wakeAcquire(){
+  if(!S.wake||!wakeSupported()||document.visibilityState!=="visible"||lock)return;
+  navigator.wakeLock.request("screen").then(function(l){lock=l;l.addEventListener("release",function(){lock=null})}).catch(function(){lock=null});
+}
+function wakeRelease(){if(lock){lock.release().catch(function(){});lock=null}}
+function wakeNote(){
+  $("wake").className="tg"+(S.wake?" on":"");
+  $("wakeNote").textContent=wakeSupported()
+    ?"ONの間、画面が自動でスリープしないようにします。バックグラウンドから戻ると自動で再取得します。"
+    :"このブラウザは常時点灯に対応していません（iOS 16.4以降のSafariが必要です）。タイマー自体は通常どおり動作します。設定アプリの「画面表示と明るさ」で自動ロックを延ばしてください。";
+}
+$("wake").onclick=function(){S.wake=!S.wake;save("pt_settings",S);wakeNote();S.wake?wakeAcquire():wakeRelease()};
+
+/* Settings UI */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme",S.theme);
+  var t=THEMES.filter(function(x){return x[0]===S.theme})[0];
+  var bg=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  var m=document.querySelector('meta[name="theme-color"]');
+  if(!m){m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m)}
+  m.content=bg;
+}
+function buildThemes(){
+  $("themes").innerHTML="";
+  THEMES.forEach(function(t){
+    var r=document.createElement("div");r.className="row"+(S.theme===t[0]?" sel":"");r.style.cursor="pointer";
+    r.innerHTML='<span><i class="sw" style="background:'+t[2]+'"></i>'+t[1]+'</span><span class="ck">&#10003;</span>';
+    r.onclick=function(){S.theme=t[0];save("pt_settings",S);applyTheme();buildThemes()};
+    $("themes").appendChild(r);
+  });
+}
+function buildGoal(){
+  var sel=$("goalSel");sel.innerHTML="";
+  GOALS.forEach(function(g){var o=document.createElement("option");o.value=g;o.textContent=g?g+"分":"OFF";sel.appendChild(o)});
+  var oc=document.createElement("option");oc.value="custom";oc.textContent="カスタム";sel.appendChild(oc);
+  var preset=GOALS.indexOf(S.goal)>=0;
+  sel.value=preset?S.goal:"custom";
+  $("customRow").style.display=preset?"none":"flex";
+  if(!preset)$("goalCus").value=S.goal;
+}
+$("goalSel").onchange=function(){
+  var v=this.value;
+  if(v==="custom"){$("customRow").style.display="flex";$("goalCus").value=S.goal>0?S.goal:15;S.goal=parseInt($("goalCus").value,10)}
+  else{$("customRow").style.display="none";S.goal=parseInt(v,10)}
+  save("pt_settings",S);render();
+};
+$("goalCus").oninput=function(){
+  var n=parseInt(this.value,10);if(isNaN(n))return;
+  n=Math.max(1,Math.min(999,n));S.goal=n;save("pt_settings",S);render();
+};
+$("goalCus").onblur=function(){var n=parseInt(this.value,10);if(isNaN(n))n=S.goal||15;n=Math.max(1,Math.min(999,n));this.value=n;S.goal=n;save("pt_settings",S);render()};
+$("gear").onclick=function(){buildThemes();buildGoal();wakeNote();$("sheet").className="on"};
+$("close").onclick=function(){$("sheet").className=""};
+
+/* Clock mode: swipe to switch */
+var bp=$("botPane"),sx=null,sy=0;
+var MODES=["digital","digitalSec","analog","analogSec"],dots=$("dots");
+MODES.forEach(function(m){var e=document.createElement("i");e.onclick=function(){if(m!==S.clock)slide(MODES.indexOf(m)>MODES.indexOf(S.clock)?1:-1,0,m)};dots.appendChild(e)});
+function setClock(m){if(MODES.indexOf(m)<0)m="digital";S.clock=m;save("pt_settings",S);showSec=m.indexOf("Sec")>0;
+bp.className="pane"+(m.indexOf("analog")===0?" ana":"");
+for(var i=0;i<dots.children.length;i++)dots.children[i].className=MODES[i]===m?"on":"";render()}
+var wr=$("clkWrap"),drag=false,busy=false;
+function slide(dir,from,tgt){
+  if(busy)return;busy=true;
+  var off=Math.max(120,innerWidth*.6),o0=parseFloat(wr.style.opacity)||1;
+  tgt=tgt||MODES[(MODES.indexOf(S.clock)+dir+4)%4];
+  if(!wr.animate){setClock(tgt);busy=false;return}
+  wr.animate([{transform:"translateX("+from+"px)",opacity:o0},{transform:"translateX("+(-dir*off)+"px)",opacity:0}],{duration:150,easing:"ease-in"}).onfinish=function(){
+    setClock(tgt);wr.style.transform="";wr.style.opacity="";
+    wr.animate([{transform:"translateX("+(dir*off)+"px)",opacity:0},{transform:"translateX(0)",opacity:1}],{duration:200,easing:"ease-out"}).onfinish=function(){busy=false}}}
+function stepClock(d){slide(d,0)}
+function dragMove(x,y){if(sx===null||busy)return;var dx=x-sx,dy=y-sy;
+  if(!drag){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))drag=true;else return}
+  wr.style.transform="translateX("+dx*.7+"px)";wr.style.opacity=Math.max(.25,1-Math.abs(dx)/400)}
+function dragEnd(x){if(sx===null)return;var dx=x-sx,was=drag;sx=null;drag=false;
+  if(!was||busy){wr.style.transform="";wr.style.opacity="";return}
+  if(Math.abs(dx)>50){slide(dx<0?1:-1,dx*.7)}
+  else{if(wr.animate)wr.animate([{transform:"translateX("+dx*.7+"px)"},{transform:"translateX(0)"}],{duration:150,easing:"ease-out"});wr.style.transform="";wr.style.opacity=""}}
+bp.addEventListener("touchstart",function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+bp.addEventListener("touchmove",function(e){var t=e.touches[0];dragMove(t.clientX,t.clientY)},{passive:true});
+bp.addEventListener("touchend",function(e){dragEnd(e.changedTouches[0].clientX)},{passive:true});
+bp.addEventListener("touchcancel",function(){if(sx!==null)dragEnd(sx)});
+bp.addEventListener("mousedown",function(e){sx=e.clientX;sy=e.clientY});
+window.addEventListener("mousemove",function(e){dragMove(e.clientX,e.clientY)});
+window.addEventListener("mouseup",function(e){dragEnd(e.clientX)});
+
+
+
+
+
+document.addEventListener("keydown",function(e){if($("sheet").className==="on")return;if(e.key==="ArrowLeft")stepClock(-1);else if(e.key==="ArrowRight")stepClock(1)});
+
+/* Icon + manifest (generated at runtime) */
+(function(){
+  try{
+    var c=document.createElement("canvas");c.width=c.height=180;var x=c.getContext("2d");
+    x.fillStyle="#0a1428";x.fillRect(0,0,180,180);
+    x.strokeStyle="#7fc8ff";x.lineWidth=10;x.beginPath();x.arc(90,90,56,0,Math.PI*2);x.stroke();
+    x.lineCap="round";x.beginPath();x.moveTo(90,90);x.lineTo(90,52);x.moveTo(90,90);x.lineTo(116,104);x.stroke();
+    var url=c.toDataURL("image/png");$("ati").href=url;
+    var man={name:"Present Timer",short_name:"Present Timer",display:"standalone",orientation:"portrait",background_color:"#0a1428",theme_color:"#0a1428",start_url:location.href.split("#")[0],icons:[{src:url,sizes:"180x180",type:"image/png"}]};
+    $("mf").href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+  }catch(e){}
+})();
+
+/* Lifecycle */
+function resume(){render();wakeAcquire()}
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")resume();else lock=null});
+window.addEventListener("pageshow",resume);
+window.addEventListener("focus",resume);
+applyTheme();setClock(S.clock);render();wakeAcquire();
+setInterval(render,250);
+if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}})}
+})();
+</script>
+</body>
+</html>
